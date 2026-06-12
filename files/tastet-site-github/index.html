@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>T Blanc Sec — Domaine du Tastet</title>
+<meta name="description" content="Le T Blanc sec, vin élégant, fin, rond et puissant du Domaine du Tastet — IGP Côteaux de Chalosse, Landes.">
+<link rel="icon" href="assets/img/logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --noir:#0b0b09;
+  --noir2:#111110;
+  --papier:#f2efe6;
+  --vert:#4e8c5a;
+  --vert-clair:#6fae7c;
+  --or:#b89a5a;
+  --or-clair:#d4b876;
+  --gris:#9a978e;
+  --ligne:rgba(242,239,230,.14);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  background:var(--noir);
+  color:var(--papier);
+  font-family:'Jost',sans-serif;
+  font-weight:300;
+  overflow-x:hidden;
+}
+::selection{background:var(--or);color:var(--noir)}
+img{display:block}
+
+/* ---------- Loader ---------- */
+#loader{
+  position:fixed;inset:0;z-index:100;
+  background:var(--noir);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:30px;transition:opacity .9s ease, visibility .9s;
+}
+#loader.done{opacity:0;visibility:hidden}
+#loader img{width:min(240px,55vw);filter:brightness(0) invert(1) sepia(.06)}
+#loader .bar{width:150px;height:1px;background:rgba(242,239,230,.15);overflow:hidden}
+#loader .bar i{display:block;height:100%;width:0%;background:var(--or);transition:width .2s}
+#loader .lbl{font-size:10px;letter-spacing:.42em;text-transform:uppercase;color:var(--gris)}
+
+/* ---------- Scène vidéo sticky ---------- */
+#scrub{height:560vh;position:relative}
+#stage{position:sticky;top:0;height:100vh;width:100%;overflow:hidden}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%}
+#vignette{
+  position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse at center,transparent 58%,rgba(11,11,9,.5) 100%);
+}
+
+/* ---------- Overlays texte ---------- */
+.overlay{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;justify-content:center;
+  padding:0 max(7vw,32px);
+  opacity:0;transform:translateY(26px);
+  transition:opacity .7s ease,transform .7s ease;
+  pointer-events:none;
+  background:linear-gradient(100deg, rgba(11,11,9,.62) 0%, rgba(11,11,9,.28) 34%, transparent 60%);
+}
+.overlay.right{background:linear-gradient(260deg, rgba(11,11,9,.62) 0%, rgba(11,11,9,.28) 34%, transparent 60%)}
+.overlay.bottom{background:linear-gradient(to top, rgba(11,11,9,.7) 0%, rgba(11,11,9,.3) 36%, transparent 62%)}
+.overlay.on{opacity:1;transform:translateY(0)}
+.eyebrow{
+  font-size:11px;letter-spacing:.46em;text-transform:uppercase;
+  color:var(--or-clair);margin-bottom:22px;
+  text-shadow:0 1px 8px rgba(0,0,0,.85);
+}
+.eyebrow::before{
+  content:"";display:inline-block;width:34px;height:1px;
+  background:var(--or);vertical-align:middle;margin-right:14px;
+}
+h1,h2{
+  font-family:'Cormorant Garamond',serif;
+  font-weight:500;line-height:1.04;
+  font-size:clamp(44px,7vw,96px);
+  max-width:12ch;
+  text-shadow:0 2px 10px rgba(0,0,0,.85), 0 6px 40px rgba(0,0,0,.7);
+}
+h1 em,h2 em{font-style:italic;color:var(--vert-clair)}
+.overlay p{
+  margin-top:26px;max-width:46ch;
+  font-size:clamp(15px,1.3vw,18px);
+  line-height:1.75;color:#fdfcf8;
+  text-shadow:0 1px 6px rgba(0,0,0,.9), 0 4px 24px rgba(0,0,0,.7);
+}
+.right{align-items:flex-end;text-align:right}
+.right h2{max-width:12ch}
+.bottom{justify-content:flex-end;padding-bottom:14vh}
+
+/* ---------- Progress + hint + brand ---------- */
+#progress{position:fixed;left:0;top:0;height:2px;width:100%;z-index:60;pointer-events:none}
+#progress i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--vert),var(--or))}
+#hint{
+  position:fixed;bottom:32px;left:50%;transform:translateX(-50%);
+  z-index:50;display:flex;flex-direction:column;align-items:center;gap:12px;
+  font-size:10px;letter-spacing:.42em;text-transform:uppercase;color:var(--gris);
+  transition:opacity .6s;
+}
+#hint .line{width:1px;height:46px;background:linear-gradient(to bottom,var(--or),transparent);
+  animation:drip 2.2s ease-in-out infinite}
+@keyframes drip{0%{transform:scaleY(0);transform-origin:top}45%{transform:scaleY(1);transform-origin:top}55%{transform:scaleY(1);transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+#hint.hide{opacity:0}
+#brand{position:fixed;top:26px;left:max(7vw,32px);z-index:50}
+#brand img{height:110px;filter:brightness(0) invert(1) sepia(.06)}
+
+/* ---------- Section finale (thème sombre) ---------- */
+#final{
+  position:relative;z-index:5;
+  background:linear-gradient(to bottom, var(--noir) 0%, var(--noir2) 30%, var(--noir) 100%);
+  color:var(--papier);
+  padding:16vh max(7vw,32px) 0;
+  border-top:1px solid var(--ligne);
+}
+#final h2{color:var(--papier);max-width:16ch;text-shadow:none}
+#final h2 em{color:var(--vert-clair)}
+#final .eyebrow{text-shadow:none}
+.lede{
+  margin-top:30px;max-width:62ch;
+  font-size:clamp(16px,1.5vw,19px);line-height:1.85;color:rgba(242,239,230,.75);
+}
+.price{
+  margin-top:34px;font-family:'Cormorant Garamond',serif;
+  font-size:clamp(30px,3.4vw,44px);color:var(--or-clair);
+}
+.price span{font-family:'Jost',sans-serif;font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:var(--gris);margin-left:14px}
+
+/* fiche technique */
+.fiche{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));
+  gap:0;margin-top:10vh;border-top:1px solid var(--ligne);
+}
+.fiche div{padding:34px 22px 34px 0;border-bottom:1px solid var(--ligne)}
+.fiche .l{font-size:10px;letter-spacing:.36em;text-transform:uppercase;color:var(--gris);margin-bottom:12px}
+.fiche .v{font-family:'Cormorant Garamond',serif;font-size:22px;line-height:1.3;color:var(--papier)}
+
+/* deux colonnes vigne / accords */
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:60px;padding:9vh 0}
+.col .k{font-family:'Cormorant Garamond',serif;font-size:30px;color:var(--vert-clair);margin-bottom:16px}
+.col p{font-size:15px;line-height:1.85;color:rgba(242,239,230,.72);max-width:44ch}
+.accords{list-style:none;margin-top:4px}
+.accords li{
+  font-size:15px;line-height:1.7;color:rgba(242,239,230,.72);
+  padding:13px 0;border-bottom:1px solid var(--ligne);
+}
+.accords li::before{content:"—";color:var(--or);margin-right:14px}
+
+/* galerie */
+.galerie{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+  gap:18px;padding:2vh 0 10vh;
+}
+.galerie figure{overflow:hidden;position:relative;border:1px solid var(--ligne)}
+.galerie img{width:100%;height:100%;object-fit:cover;aspect-ratio:4/3;transition:transform .8s ease;opacity:.92}
+.galerie figure:hover img{transform:scale(1.045);opacity:1}
+.galerie figcaption{
+  position:absolute;left:18px;bottom:14px;
+  font-size:10px;letter-spacing:.34em;text-transform:uppercase;color:var(--papier);
+  text-shadow:0 1px 10px rgba(0,0,0,.6);
+}
+
+/* CTA + footer */
+.cta{display:flex;flex-wrap:wrap;align-items:center;gap:28px;padding:9vh 0 11vh;border-top:1px solid var(--ligne)}
+.btn{
+  cursor:pointer;font-size:12px;letter-spacing:.34em;text-transform:uppercase;
+  color:var(--noir);background:var(--or-clair);border:1px solid var(--or-clair);
+  padding:20px 44px;transition:all .35s ease;text-decoration:none;
+}
+.btn:hover{background:transparent;color:var(--or-clair)}
+.btn.ghost{background:transparent;color:var(--papier);border-color:var(--ligne)}
+.btn.ghost:hover{border-color:var(--or-clair);color:var(--or-clair)}
+footer{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:30px;
+  padding:9vh 0 6vh;border-top:1px solid var(--ligne);
+  font-size:13px;line-height:2;color:rgba(242,239,230,.6);
+}
+footer .h{font-size:10px;letter-spacing:.36em;text-transform:uppercase;color:var(--gris);margin-bottom:10px}
+footer a{color:var(--vert-clair);text-decoration:none}
+footer a:hover{color:var(--or-clair)}
+.legal{
+  padding:26px 0 36px;border-top:1px solid var(--ligne);
+  font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:rgba(242,239,230,.4);
+  display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;
+}
+
+@media (max-width:640px){
+  .overlay{padding:0 24px}
+  .right{align-items:flex-start;text-align:left}
+  #brand{left:24px}
+  #brand img{height:76px}
+}
+@media (prefers-reduced-motion:reduce){
+  #hint .line{animation:none}
+  .overlay{transition:opacity .3s}
+  .galerie img{transition:none}
+}
+</style>
+</head>
+<body>
+
+<div id="loader" aria-hidden="true">
+  <img src="assets/img/logo.svg" alt="">
+  <div class="bar"><i id="loadbar"></i></div>
+  <div class="lbl">Pouillon — Landes</div>
+</div>
+
+<div id="progress"><i id="pbar"></i></div>
+
+<div id="brand"><img src="assets/img/logo.svg" alt="Domaine du Tastet"></div>
+
+<div id="hint"><span>Faire défiler</span><span class="line"></span></div>
+
+<section id="scrub">
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="vignette"></div>
+
+    <div class="overlay bottom" data-from="0" data-to="0.16">
+      <div class="eyebrow">IGP Landes — Côteaux de Chalosse</div>
+      <h1>T <em>Blanc Sec</em></h1>
+      <p>Élégant, fin, rond et puissant. Un bel équilibre entre l'acidité, le fruité et les arômes des cépages.</p>
+    </div>
+
+    <div class="overlay right" data-from="0.24" data-to="0.45">
+      <div class="eyebrow">L'assemblage</div>
+      <h2>Chasan, Arriloba <em>&amp; Petit Manseng</em></h2>
+      <p>Un assemblage original et inédit, dont les arômes évoluent en de multiples et étonnantes saveurs.</p>
+    </div>
+
+    <div class="overlay" data-from="0.55" data-to="0.78">
+      <div class="eyebrow">La vigne</div>
+      <h2>De la parcelle <em>à la bouteille</em></h2>
+      <p>Enherbement partiel et lutte raisonnée sur l'ensemble des parcelles. Vendanges à maturité optimale, traçabilité complète.</p>
+    </div>
+
+    <div class="overlay right bottom" data-from="0.86" data-to="1">
+      <div class="eyebrow">La dégustation</div>
+      <h2>Riche, puissant <em>et très frais</em></h2>
+      <p>Au nez, gourmand, avec un fruit persistant qui se montre flatteur. Impression d'équilibre et de plénitude.</p>
+    </div>
+  </div>
+</section>
+
+<section id="final">
+  <div class="eyebrow">Domaine du Tastet — Famille Romain</div>
+  <h2>Le T Blanc Sec, <em>signature du domaine</em></h2>
+  <p class="lede">Le T Blanc sec est un vin élégant, fin, rond et puissant, ouvert avec un bel équilibre entre l'acidité, le fruité et les arômes des cépages, dans un assemblage original et inédit. À consommer en apéritif, durant le repas, ou à savourer sur les desserts.</p>
+  <div class="price">13,30&nbsp;€ <span>la bouteille — 0,75&nbsp;L</span></div>
+
+  <div class="fiche">
+    <div><div class="l">Cépages</div><div class="v">Chasan, Arriloba, Petit Manseng</div></div>
+    <div><div class="l">Alcool</div><div class="v">13&nbsp;% vol.</div></div>
+    <div><div class="l">Service</div><div class="v">Entre 10 et 14&nbsp;°C</div></div>
+    <div><div class="l">Garde</div><div class="v">3 à 5 ans</div></div>
+    <div><div class="l">Appellation</div><div class="v">IGP Côteaux de Chalosse</div></div>
+  </div>
+
+  <div class="cols">
+    <div class="col">
+      <div class="k">Conduite de la vigne</div>
+      <p>Enherbement partiel et lutte raisonnée sur l'ensemble des parcelles. Traçabilité de la parcelle jusqu'à la bouteille. Vendanges à maturité optimale.</p>
+    </div>
+    <div class="col">
+      <div class="k">Les accords parfaits</div>
+      <ul class="accords">
+        <li>Amuse-bouches à l'apéritif</li>
+        <li>Poissons de rivières</li>
+        <li>Volailles et viandes blanches</li>
+        <li>Fromages à pâte persillée</li>
+        <li>Desserts</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="galerie">
+    <figure><img src="assets/img/s1.jpg" alt="T Blanc Sec sous le spotlight" loading="lazy"><figcaption>La cuvée</figcaption></figure>
+    <figure><img src="assets/img/s2.jpg" alt="Raisins et terroir en suspension" loading="lazy"><figcaption>Le fruit</figcaption></figure>
+    <figure><img src="assets/img/s3.jpg" alt="Étiquette T Blanc Sec en gros plan" loading="lazy"><figcaption>L'étiquette</figcaption></figure>
+  </div>
+
+  <div class="cta">
+    <a class="btn" href="https://www.domaine-du-tastet.com/produit/t-blanc-sec/" target="_blank" rel="noopener">Commander — 13,30&nbsp;€</a>
+    <a class="btn ghost" href="https://www.domaine-du-tastet.com/le-domaine/" target="_blank" rel="noopener">Découvrir le domaine</a>
+  </div>
+
+  <footer>
+    <div>
+      <div class="h">Le Domaine du Tastet</div>
+      2350 chemin Aymont-Tastet<br>
+      40350 Pouillon<br>
+      Tél. : <a href="tel:+33558982827">05 58 98 28 27</a><br>
+      <a href="mailto:domainedutastet@gmail.com">domainedutastet@gmail.com</a>
+    </div>
+    <div>
+      <div class="h">Horaires d'ouverture</div>
+      Ouvert du lundi au samedi<br>
+      de 8h30 à 12h et de 14h à 18h30.<br>
+      Fermé le dimanche et les jours fériés.
+    </div>
+    <div>
+      <div class="h">En ligne</div>
+      <a href="https://www.domaine-du-tastet.com" target="_blank" rel="noopener">domaine-du-tastet.com</a><br>
+      <a href="https://www.facebook.com/domaine.dutastet" target="_blank" rel="noopener">Facebook</a>
+    </div>
+  </footer>
+  <div class="legal">
+    <span>IGP Landes — Côteaux de Chalosse</span>
+    <span>L'abus d'alcool est dangereux pour la santé, consommez avec modération</span>
+  </div>
+</section>
+
+<script>
+const FRAMES = ["assets/frames/f001.jpg", "assets/frames/f002.jpg", "assets/frames/f003.jpg", "assets/frames/f004.jpg", "assets/frames/f005.jpg", "assets/frames/f006.jpg", "assets/frames/f007.jpg", "assets/frames/f008.jpg", "assets/frames/f009.jpg", "assets/frames/f010.jpg", "assets/frames/f011.jpg", "assets/frames/f012.jpg", "assets/frames/f013.jpg", "assets/frames/f014.jpg", "assets/frames/f015.jpg", "assets/frames/f016.jpg", "assets/frames/f017.jpg", "assets/frames/f018.jpg", "assets/frames/f019.jpg", "assets/frames/f020.jpg", "assets/frames/f021.jpg", "assets/frames/f022.jpg", "assets/frames/f023.jpg", "assets/frames/f024.jpg", "assets/frames/f025.jpg", "assets/frames/f026.jpg", "assets/frames/f027.jpg", "assets/frames/f028.jpg", "assets/frames/f029.jpg", "assets/frames/f030.jpg", "assets/frames/f031.jpg", "assets/frames/f032.jpg", "assets/frames/f033.jpg", "assets/frames/f034.jpg", "assets/frames/f035.jpg", "assets/frames/f036.jpg", "assets/frames/f037.jpg", "assets/frames/f038.jpg", "assets/frames/f039.jpg", "assets/frames/f040.jpg", "assets/frames/f041.jpg", "assets/frames/f042.jpg", "assets/frames/f043.jpg", "assets/frames/f044.jpg", "assets/frames/f045.jpg", "assets/frames/f046.jpg", "assets/frames/f047.jpg", "assets/frames/f048.jpg", "assets/frames/f049.jpg", "assets/frames/f050.jpg", "assets/frames/f051.jpg", "assets/frames/f052.jpg", "assets/frames/f053.jpg", "assets/frames/f054.jpg", "assets/frames/f055.jpg", "assets/frames/f056.jpg", "assets/frames/f057.jpg", "assets/frames/f058.jpg", "assets/frames/f059.jpg", "assets/frames/f060.jpg", "assets/frames/f061.jpg", "assets/frames/f062.jpg", "assets/frames/f063.jpg", "assets/frames/f064.jpg", "assets/frames/f065.jpg", "assets/frames/f066.jpg", "assets/frames/f067.jpg", "assets/frames/f068.jpg", "assets/frames/f069.jpg", "assets/frames/f070.jpg", "assets/frames/f071.jpg", "assets/frames/f072.jpg", "assets/frames/f073.jpg"];
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const imgs = new Array(FRAMES.length);
+let loaded = 0, cur = 0, target = 0, raf = null;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function resize(){
+  const dpr = Math.min(devicePixelRatio||1, 2);
+  cv.width = innerWidth*dpr; cv.height = innerHeight*dpr;
+  draw(cur);
+}
+addEventListener('resize', resize);
+
+function draw(f){
+  const i = Math.max(0, Math.min(FRAMES.length-1, Math.round(f)));
+  const img = imgs[i];
+  if(!img || !img.complete) return;
+  const cw = cv.width, ch = cv.height;
+  const ir = img.width/img.height, cr = cw/ch;
+  let w,h,x,y;
+  if(cr > ir){ w = cw; h = cw/ir; x = 0; y = (ch-h)/2; }
+  else { h = ch; w = ch*ir; y = 0; x = (cw-w)/2; }
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, x, y, w, h);
+}
+
+function loop(){
+  cur += (target - cur) * (reduced ? 1 : 0.16);
+  if(Math.abs(target - cur) < 0.01) cur = target;
+  draw(cur);
+  raf = requestAnimationFrame(loop);
+}
+
+const scrub = document.getElementById('scrub');
+const overlays = [...document.querySelectorAll('.overlay')];
+const pbar = document.getElementById('pbar');
+const hint = document.getElementById('hint');
+
+function onScroll(){
+  const r = scrub.getBoundingClientRect();
+  const total = r.height - innerHeight;
+  const p = Math.max(0, Math.min(1, -r.top / total));
+  target = p * (FRAMES.length - 1);
+  overlays.forEach(o=>{
+    const a = +o.dataset.from, b = +o.dataset.to;
+    o.classList.toggle('on', p >= a && p <= b);
+  });
+  const doc = document.documentElement;
+  pbar.style.width = (scrollY / (doc.scrollHeight - innerHeight) * 100) + '%';
+  hint.classList.toggle('hide', p > 0.03);
+}
+addEventListener('scroll', onScroll, {passive:true});
+
+const loadbar = document.getElementById('loadbar');
+FRAMES.forEach((src, i)=>{
+  const im = new Image();
+  im.onload = ()=>{
+    loaded++;
+    loadbar.style.width = (loaded/FRAMES.length*100)+'%';
+    if(i===0){ resize(); draw(0); }
+    if(loaded === FRAMES.length){
+      document.getElementById('loader').classList.add('done');
+      onScroll();
+      if(!raf) loop();
+    }
+  };
+  im.src = src;
+  imgs[i] = im;
+});
+resize();
+</script>
+</body>
+</html>
